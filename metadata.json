@@ -1,0 +1,6 @@
+{
+  "name": "Malabar Crest Cardamom Plantation & Trading",
+  "description": "Direct-from-plantation Indian green cardamom sales, live Spices Board auction market prices, inventory management, and bulk buyer enquiries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

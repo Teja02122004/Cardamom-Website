@@ -1,0 +1,128 @@
+{
+  "records": [
+    {
+      "auctionDateIso": "2026-12-10",
+      "auctionDateDisplay": "10/12/2026",
+      "auctioneer": "Mas Enterprises, Vandanmettu",
+      "lots": 204,
+      "qtyArrivedKg": 60495.9,
+      "qtySoldKg": 60495.9,
+      "minPrice": 2475,
+      "maxPrice": 3519,
+      "avgPrice": 2708.88,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-10",
+      "auctionDateDisplay": "10/12/2026",
+      "auctioneer": "Header Systems (India) Limited, Nedumkandam",
+      "lots": 236,
+      "qtyArrivedKg": 69402.5,
+      "qtySoldKg": 65664.5,
+      "minPrice": 2326,
+      "maxPrice": 3109,
+      "avgPrice": 2657.03,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-09",
+      "auctionDateDisplay": "09/12/2026",
+      "auctioneer": "Spice More Trading Company, Kumily",
+      "lots": 139,
+      "qtyArrivedKg": 49865.6,
+      "qtySoldKg": 49624,
+      "minPrice": 2274,
+      "maxPrice": 3104,
+      "avgPrice": 2684.17,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-09",
+      "auctionDateDisplay": "09/12/2026",
+      "auctioneer": "IDUKKI Dist.TRADITIONAL CARDAMOM PRODUCER COMPANY Ltd",
+      "lots": 227,
+      "qtyArrivedKg": 56441.3,
+      "qtySoldKg": 55966.8,
+      "minPrice": 2354,
+      "maxPrice": 3322,
+      "avgPrice": 2702.7,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-08",
+      "auctionDateDisplay": "08/12/2026",
+      "auctioneer": "THE CARDAMOM PLANTERS MARKETING CO-OPERATIVE SOCIETY LIMITED",
+      "lots": 274,
+      "qtyArrivedKg": 92983.3,
+      "qtySoldKg": 90677.2,
+      "minPrice": 2356,
+      "maxPrice": 3230,
+      "avgPrice": 2642.98,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-08",
+      "auctionDateDisplay": "08/12/2026",
+      "auctioneer": "CLIMATE NATURAL SPICES PRIVATE LIMITED",
+      "lots": 126,
+      "qtyArrivedKg": 24236.9,
+      "qtySoldKg": 23897.3,
+      "minPrice": 2369,
+      "maxPrice": 3008,
+      "avgPrice": 2686.63,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-07",
+      "auctionDateDisplay": "07/12/2026",
+      "auctioneer": "SUGANDHAGIRI SPICES PROMOTERS&TRADERS Pvt Ltd",
+      "lots": 261,
+      "qtyArrivedKg": 87787.8,
+      "qtySoldKg": 86244.1,
+      "minPrice": 2082,
+      "maxPrice": 3652,
+      "avgPrice": 2741.15,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-07",
+      "auctionDateDisplay": "07/12/2026",
+      "auctioneer": "SOUTH INDIAN CARDAMOM ONLINE AUCTION PRIVATE LIMITED",
+      "lots": 223,
+      "qtyArrivedKg": 60059.4,
+      "qtySoldKg": 56771.9,
+      "minPrice": 2352,
+      "maxPrice": 3000,
+      "avgPrice": 2664.99,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-05",
+      "auctionDateDisplay": "05/12/2026",
+      "auctioneer": "CARDAMOM GROWERSFOREVER PRIVATE LIMITED",
+      "lots": 140,
+      "qtyArrivedKg": 24640.3,
+      "qtySoldKg": 23097.7,
+      "minPrice": 2308,
+      "maxPrice": 3052,
+      "avgPrice": 2673.06,
+      "sourceType": "spices_board"
+    },
+    {
+      "auctionDateIso": "2026-12-05",
+      "auctionDateDisplay": "05/12/2026",
+      "auctioneer": "SPECIALITY INDIAN FOOD PARKS EXPORTS PRIVATE LIMITED",
+      "lots": 223,
+      "qtyArrivedKg": 71559.2,
+      "qtySoldKg": 71038.7,
+      "minPrice": 2466,
+      "maxPrice": 3522,
+      "avgPrice": 2740.85,
+      "sourceType": "spices_board"
+    }
+  ],
+  "lastFetchedAt": "2026-12-10T13:36:46.979Z",
+  "lastAttemptAt": "2026-12-10T13:36:46.979Z",
+  "isStale": false,
+  "staleReason": null
+}

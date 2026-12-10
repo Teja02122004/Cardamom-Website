@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Cardamom product listing and stock record for direct and wholesale sale.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "variety": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "grade": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "availableQuantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "G", "Quintals", "Metric Tonnes"] },
+        "minOrderQuantity": { "type": "number" },
+        "minStockThreshold": { "type": "number" },
+        "sellingPricePerKg": { "type": "number" },
+        "isAvailable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "variety",
+        "grade",
+        "category",
+        "description",
+        "availableQuantity",
+        "unit",
+        "minOrderQuantity",
+        "minStockThreshold",
+        "sellingPricePerKg",
+        "isAvailable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryBatch": {
+      "title": "InventoryBatch",
+      "description": "Harvest lot and warehouse batch tracking record.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lotCode": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "harvestDate": { "type": "string", "maxLength": 32 },
+        "quantityKg": { "type": "number" },
+        "warehouseLocation": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Active", "Depleted", "Reserved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "lotCode",
+        "quantityKg",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketPrice": {
+      "title": "MarketPrice",
+      "description": "Official Spices Board small cardamom daily auction price or admin fallback price.",
+      "type": "object",
+      "properties": {
+        "auctionDateIso": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "auctionDateDisplay": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "auctioneer": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" },
+        "avgPrice": { "type": "number" },
+        "lots": { "type": "number" },
+        "qtyArrivedKg": { "type": "number" },
+        "qtySoldKg": { "type": "number" },
+        "sourceType": { "type": "string", "enum": ["spices_board", "manual_fallback"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "auctionDateIso",
+        "auctionDateDisplay",
+        "auctioneer",
+        "minPrice",
+        "maxPrice",
+        "avgPrice",
+        "sourceType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerEnquiry": {
+      "title": "CustomerEnquiry",
+      "description": "Purchase enquiry submitted by a customer, wholesaler, or bulk buyer.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "requiredQuantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "G", "Quintals", "Metric Tonnes"] },
+        "sellingPricePerKg": { "type": "number" },
+        "estimatedTotal": { "type": "number" },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": {
+          "type": "string",
+          "enum": ["New Enquiry", "Contacted", "Price Negotiation", "Confirmed", "Completed", "Cancelled"]
+        },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerName",
+        "mobileNumber",
+        "email",
+        "location",
+        "productName",
+        "requiredQuantity",
+        "unit",
+        "sellingPricePerKg",
+        "estimatedTotal",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Confirmed or active trading order managed by the plantation administrator.",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 160 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "G", "Quintals", "Metric Tonnes"] },
+        "unitPricePerKg": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Price Negotiation", "Confirmed", "Dispatched", "Completed", "Cancelled"]
+        },
+        "stockDeducted": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerName",
+        "mobileNumber",
+        "location",
+        "productId",
+        "productName",
+        "quantity",
+        "unit",
+        "unitPricePerKg",
+        "totalAmount",
+        "status",
+        "stockDeducted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized plantation administrator account record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Editable plantation branding, contact details, WhatsApp configuration, and about content.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "contactNumber": { "type": "string", "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "plantationLocation": { "type": "string", "maxLength": 240 },
+        "address": { "type": "string", "maxLength": 400 },
+        "workingHours": { "type": "string", "maxLength": 160 },
+        "mapsEmbedUrl": { "type": "string", "maxLength": 500 },
+        "mapsDirectionsUrl": { "type": "string", "maxLength": 500 },
+        "aboutTitle": { "type": "string", "maxLength": 160 },
+        "aboutOverview": { "type": "string", "maxLength": 2000 },
+        "cultivationProcess": { "type": "string", "maxLength": 1500 },
+        "harvestingProcess": { "type": "string", "maxLength": 1500 },
+        "qualityCommitment": { "type": "string", "maxLength": 1500 },
+        "directSellingNote": { "type": "string", "maxLength": 1500 },
+        "aboutImageUrl": { "type": "string", "maxLength": 500 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "categories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "updatedAt"]
+    },
+    "StockHistory": {
+      "title": "StockHistory",
+      "description": "Immutable stock movement audit entry.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "changeType": { "type": "string", "enum": ["harvest_add", "sale_deduct", "damage_adjust", "manual_set", "initial_seed"] },
+        "quantityDelta": { "type": "number" },
+        "previousQuantity": { "type": "number" },
+        "newQuantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "G", "Quintals", "Metric Tonnes"] },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "performedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "productName",
+        "changeType",
+        "quantityDelta",
+        "previousQuantity",
+        "newQuantity",
+        "unit",
+        "reason",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Available and archived cardamom products managed by plantation admins."
+    },
+    "/inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/InventoryBatch" },
+      "description": "Harvest batch records linked to products."
+    },
+    "/marketPrices/{priceId}": {
+      "schema": { "$ref": "#/entities/MarketPrice" },
+      "description": "Official Spices Board auction rates and manual fallback entries."
+    },
+    "/customerEnquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/CustomerEnquiry" },
+      "description": "Customer purchase enquiries (publicly creatable with validation, admin-only readable)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Confirmed and active orders managed by admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator directory."
+    },
+    "/businessSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Publicly readable business settings and plantation copy."
+    },
+    "/stockHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/StockHistory" },
+      "description": "Audit log of inventory additions, sales deductions, and adjustments."
+    }
+  }
+}

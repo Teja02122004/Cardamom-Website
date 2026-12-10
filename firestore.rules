@@ -1,0 +1,387 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test document (read-only ping)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Shared Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'tejaswinis0412@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUnit(unit) {
+      return unit in ['KG', 'G', 'Quintals', 'Metric Tonnes'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'name', 'variety', 'grade', 'category', 'description',
+        'availableQuantity', 'unit', 'minOrderQuantity', 'minStockThreshold',
+        'sellingPricePerKg', 'isAvailable', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'imageUrl', 'variety', 'grade', 'category', 'description',
+        'availableQuantity', 'unit', 'minOrderQuantity', 'minStockThreshold',
+        'sellingPricePerKg', 'isAvailable', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+      && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+      && data.variety is string && data.variety.size() >= 2 && data.variety.size() <= 100
+      && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 100
+      && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 2000
+      && (data.availableQuantity is int || data.availableQuantity is float) && data.availableQuantity >= 0 && data.availableQuantity <= 1000000
+      && isValidUnit(data.unit)
+      && (data.minOrderQuantity is int || data.minOrderQuantity is float) && data.minOrderQuantity > 0 && data.minOrderQuantity <= 100000
+      && (data.minStockThreshold is int || data.minStockThreshold is float) && data.minStockThreshold >= 0 && data.minStockThreshold <= 100000
+      && (data.sellingPricePerKg is int || data.sellingPricePerKg is float) && data.sellingPricePerKg >= 0 && data.sellingPricePerKg <= 1000000
+      && data.isAvailable is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryBatch(data) {
+      return data.keys().hasAll(['productId', 'lotCode', 'quantityKg', 'status', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['productId', 'lotCode', 'harvestDate', 'quantityKg', 'warehouseLocation', 'status', 'createdAt', 'updatedAt'])
+      && isValidId(data.productId)
+      && data.lotCode is string && data.lotCode.size() >= 2 && data.lotCode.size() <= 64
+      && (!('harvestDate' in data) || (data.harvestDate is string && data.harvestDate.size() <= 32))
+      && (data.quantityKg is int || data.quantityKg is float) && data.quantityKg >= 0 && data.quantityKg <= 1000000
+      && (!('warehouseLocation' in data) || (data.warehouseLocation is string && data.warehouseLocation.size() <= 160))
+      && data.status in ['Active', 'Depleted', 'Reserved']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMarketPrice(data) {
+      return data.keys().hasAll([
+        'auctionDateIso', 'auctionDateDisplay', 'auctioneer',
+        'minPrice', 'maxPrice', 'avgPrice', 'sourceType', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'auctionDateIso', 'auctionDateDisplay', 'auctioneer',
+        'minPrice', 'maxPrice', 'avgPrice', 'lots', 'qtyArrivedKg', 'qtySoldKg',
+        'sourceType', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.auctionDateIso is string && data.auctionDateIso.size() == 10 && data.auctionDateIso.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.auctionDateDisplay is string && data.auctionDateDisplay.size() == 10
+      && data.auctioneer is string && data.auctioneer.size() >= 2 && data.auctioneer.size() <= 200
+      && (data.minPrice is int || data.minPrice is float) && data.minPrice >= 0 && data.minPrice <= 100000
+      && (data.maxPrice is int || data.maxPrice is float) && data.maxPrice >= data.minPrice && data.maxPrice <= 100000
+      && (data.avgPrice is int || data.avgPrice is float) && data.avgPrice >= 0 && data.avgPrice <= 100000
+      && (!('lots' in data) || ((data.lots is int || data.lots is float) && data.lots >= 0))
+      && (!('qtyArrivedKg' in data) || ((data.qtyArrivedKg is int || data.qtyArrivedKg is float) && data.qtyArrivedKg >= 0))
+      && (!('qtySoldKg' in data) || ((data.qtySoldKg is int || data.qtySoldKg is float) && data.qtySoldKg >= 0))
+      && data.sourceType in ['spices_board', 'manual_fallback']
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerEnquiry(data) {
+      return data.keys().hasAll([
+        'customerName', 'mobileNumber', 'email', 'location',
+        'productName', 'requiredQuantity', 'unit', 'sellingPricePerKg',
+        'estimatedTotal', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'customerName', 'mobileNumber', 'email', 'location', 'productId',
+        'productName', 'requiredQuantity', 'unit', 'sellingPricePerKg',
+        'estimatedTotal', 'message', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+      ])
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+      && data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 20
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.location is string && data.location.size() >= 2 && data.location.size() <= 160
+      && (!('productId' in data) || (data.productId is string && data.productId.size() <= 128))
+      && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 160
+      && (data.requiredQuantity is int || data.requiredQuantity is float) && data.requiredQuantity > 0 && data.requiredQuantity <= 100000
+      && isValidUnit(data.unit)
+      && (data.sellingPricePerKg is int || data.sellingPricePerKg is float) && data.sellingPricePerKg >= 0 && data.sellingPricePerKg <= 1000000
+      && (data.estimatedTotal is int || data.estimatedTotal is float) && data.estimatedTotal >= 0 && data.estimatedTotal <= 1000000000
+      && (!('message' in data) || (data.message is string && data.message.size() <= 1500))
+      && data.status in ['New Enquiry', 'Contacted', 'Price Negotiation', 'Confirmed', 'Completed', 'Cancelled']
+      && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'customerName', 'mobileNumber', 'location', 'productId',
+        'productName', 'quantity', 'unit', 'unitPricePerKg', 'totalAmount',
+        'status', 'stockDeducted', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'enquiryId', 'customerName', 'mobileNumber', 'email', 'location', 'productId',
+        'productName', 'quantity', 'unit', 'unitPricePerKg', 'totalAmount',
+        'status', 'stockDeducted', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && (!('enquiryId' in data) || (data.enquiryId is string && data.enquiryId.size() <= 128))
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+      && data.mobileNumber is string && data.mobileNumber.size() >= 7 && data.mobileNumber.size() <= 20
+      && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+      && data.location is string && data.location.size() >= 2 && data.location.size() <= 160
+      && isValidId(data.productId)
+      && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 160
+      && (data.quantity is int || data.quantity is float) && data.quantity > 0 && data.quantity <= 100000
+      && isValidUnit(data.unit)
+      && (data.unitPricePerKg is int || data.unitPricePerKg is float) && data.unitPricePerKg >= 0 && data.unitPricePerKg <= 1000000
+      && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount >= 0 && data.totalAmount <= 1000000000
+      && data.status in ['Pending', 'Price Negotiation', 'Confirmed', 'Dispatched', 'Completed', 'Cancelled']
+      && data.stockDeducted is bool
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt'])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+      && data.role in ['owner', 'manager']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidBusinessSettings(data) {
+      return data.keys().hasAll(['businessName', 'updatedAt'])
+      && data.keys().hasOnly([
+        'businessName', 'tagline', 'logoUrl', 'contactNumber', 'whatsappNumber',
+        'email', 'plantationLocation', 'address', 'workingHours',
+        'mapsEmbedUrl', 'mapsDirectionsUrl', 'aboutTitle', 'aboutOverview',
+        'cultivationProcess', 'harvestingProcess', 'qualityCommitment',
+        'directSellingNote', 'aboutImageUrl', 'heroImageUrl', 'categories', 'updatedAt'
+      ])
+      && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120
+      && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 200))
+      && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+      && (!('contactNumber' in data) || (data.contactNumber is string && data.contactNumber.size() <= 30))
+      && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 30))
+      && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+      && (!('plantationLocation' in data) || (data.plantationLocation is string && data.plantationLocation.size() <= 240))
+      && (!('address' in data) || (data.address is string && data.address.size() <= 400))
+      && (!('workingHours' in data) || (data.workingHours is string && data.workingHours.size() <= 160))
+      && (!('mapsEmbedUrl' in data) || (data.mapsEmbedUrl is string && data.mapsEmbedUrl.size() <= 500))
+      && (!('mapsDirectionsUrl' in data) || (data.mapsDirectionsUrl is string && data.mapsDirectionsUrl.size() <= 500))
+      && (!('aboutTitle' in data) || (data.aboutTitle is string && data.aboutTitle.size() <= 160))
+      && (!('aboutOverview' in data) || (data.aboutOverview is string && data.aboutOverview.size() <= 2000))
+      && (!('cultivationProcess' in data) || (data.cultivationProcess is string && data.cultivationProcess.size() <= 1500))
+      && (!('harvestingProcess' in data) || (data.harvestingProcess is string && data.harvestingProcess.size() <= 1500))
+      && (!('qualityCommitment' in data) || (data.qualityCommitment is string && data.qualityCommitment.size() <= 1500))
+      && (!('directSellingNote' in data) || (data.directSellingNote is string && data.directSellingNote.size() <= 1500))
+      && (!('aboutImageUrl' in data) || (data.aboutImageUrl is string && data.aboutImageUrl.size() <= 500))
+      && (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 500))
+      && (!('categories' in data) || (data.categories is list && data.categories.size() <= 20 && (data.categories.size() == 0 || data.categories[0] is string)))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidStockHistory(data) {
+      return data.keys().hasAll([
+        'productId', 'productName', 'changeType', 'quantityDelta',
+        'previousQuantity', 'newQuantity', 'unit', 'reason', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'productId', 'productName', 'changeType', 'quantityDelta',
+        'previousQuantity', 'newQuantity', 'unit', 'reason', 'performedByEmail', 'createdAt'
+      ])
+      && isValidId(data.productId)
+      && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 160
+      && data.changeType in ['harvest_add', 'sale_deduct', 'damage_adjust', 'manual_set', 'initial_seed']
+      && (data.quantityDelta is int || data.quantityDelta is float)
+      && (data.previousQuantity is int || data.previousQuantity is float) && data.previousQuantity >= 0
+      && (data.newQuantity is int || data.newQuantity is float) && data.newQuantity >= 0
+      && isValidUnit(data.unit)
+      && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 300
+      && (!('performedByEmail' in data) || (data.performedByEmail is string && data.performedByEmail.size() <= 160))
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().isAvailable == true || isAdmin());
+      allow list: if resource.data.isAvailable == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'imageUrl', 'variety', 'grade', 'category', 'description',
+          'availableQuantity', 'unit', 'minOrderQuantity', 'minStockThreshold',
+          'sellingPricePerKg', 'isAvailable', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /inventory/{inventoryId} {
+      allow get: if isAdmin() && isValidId(inventoryId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(inventoryId)
+        && isValidInventoryBatch(incoming())
+        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(inventoryId)
+        && isValidInventoryBatch(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lotCode', 'harvestDate', 'quantityKg', 'warehouseLocation', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(inventoryId);
+    }
+
+    match /marketPrices/{priceId} {
+      allow get: if isValidId(priceId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(priceId)
+        && isValidMarketPrice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(priceId)
+        && isValidMarketPrice(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'auctionDateIso', 'auctionDateDisplay', 'auctioneer',
+          'minPrice', 'maxPrice', 'avgPrice', 'lots', 'qtyArrivedKg', 'qtySoldKg',
+          'sourceType', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(priceId);
+    }
+
+    match /customerEnquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidCustomerEnquiry(incoming())
+        && incoming().status == 'New Enquiry'
+        && !('adminNotes' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(enquiryId)
+        && isValidCustomerEnquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && exists(/databases/$(database)/documents/products/$(incoming().productId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'stockDeducted', 'notes', 'quantity', 'unitPricePerKg', 'totalAmount', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /businessSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && isValidBusinessSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidBusinessSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'tagline', 'logoUrl', 'contactNumber', 'whatsappNumber',
+          'email', 'plantationLocation', 'address', 'workingHours',
+          'mapsEmbedUrl', 'mapsDirectionsUrl', 'aboutTitle', 'aboutOverview',
+          'cultivationProcess', 'harvestingProcess', 'qualityCommitment',
+          'directSellingNote', 'aboutImageUrl', 'heroImageUrl', 'categories', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /stockHistory/{historyId} {
+      allow get: if isAdmin() && isValidId(historyId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(historyId)
+        && isValidStockHistory(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
